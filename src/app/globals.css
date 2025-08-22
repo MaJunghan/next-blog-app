@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@plugin "tailwind-scrollbar-hide";
 @import url('https://fonts.cdnfonts.com/css/prestige-elite-std');
 
 :root {
@@ -123,31 +124,31 @@ body {
 }
 
 /* Title */
-.typography-title-1 {
+@utility typography-title-1 {
   font-size: 32px;
   line-height: 140%;
-  letter-spacing: -2%;
+  letter-spacing: -0.02em;
   font-weight: 600;
 }
 
-.typography-title-2 {
+@utility typography-title-2 {
   font-size: 26px;
   line-height: 140%;
-  letter-spacing: -2%;
+  letter-spacing: -0.02em;
   font-weight: 600;
 }
 
-.typography-title-3 {
+@utility typography-title-3 {
   font-size: 20px;
   line-height: 140%;
-  letter-spacing: -2%;
+  letter-spacing: -0.02em;
   font-weight: 600;
 }
 
-.typography-title-4 {
+@utility typography-title-4 {
   font-size: 18px;
   line-height: 144%;
-  letter-spacing: -2%;
+  letter-spacing: -0.02em;
   font-weight: 600;
 }
 
