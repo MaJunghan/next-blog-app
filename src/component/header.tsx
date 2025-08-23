@@ -1,6 +1,5 @@
-import Image from 'next/image';
 import Link from 'next/link';
-import SvgSprite from './SvgSprite';
+import SvgSprite from './svg-sprite';
 
 export default function Header() {
   return (
@@ -16,9 +15,11 @@ export default function Header() {
         </Link>
       </div>
       <div className='flex gap-2 typography-body-3'>
-        <div className='h-[32px] px-[16px] cursor-pointer border-secondary-300 text-primary-500 border-[1px] radius-sm hover:bg-label-100 flex items-center whitespace-nowrap'>
-          회원가입
-        </div>
+        <Link href={'/sign-up'}>
+          <div className='h-[32px] px-[16px] cursor-pointer border-secondary-300 text-primary-500 border-[1px] radius-sm hover:bg-label-100 flex items-center whitespace-nowrap'>
+            회원가입
+          </div>
+        </Link>
         <div className='h-[32px] px-[16px] cursor-pointer border-line-400  text-label-800 border-[1px] radius-sm hover:bg-label-100 flex items-center whitespace-nowrap'>
           로그인
         </div>
