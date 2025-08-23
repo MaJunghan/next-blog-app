@@ -31,6 +31,52 @@ export type BlogDetail = BlogItem & {
   tags?: string[];
 };
 
+export type BusinessNumberVerificationRequest = {
+  businessNumber: string;
+};
+
+export type BusinessNumberVerificationResponse = {
+  company: string;
+  owner: string;
+  businessNumberVerifyToken: string;
+};
+
+export type BusinessInfoFormData = {
+  companyName: string;
+  representativeName: string;
+  birthDate: string;
+  phone: string;
+  email: string;
+};
+
+export type BusinessNumberVerificationError = {
+  errorCode: string;
+  errorMessage: string;
+};
+
+export type RegisterRequest = {
+  businessNumber: string;
+  userName: string;
+  password: string;
+  companyName: string;
+  phone: string;
+  email: string;
+  partnerId: string;
+  birthDate: string;
+  isMarketingConsent: boolean;
+  businessNumberVerifyToken: string;
+};
+
+export type RegisterResponse = {
+  success: boolean;
+  message: string;
+};
+
+export type RegisterError = {
+  errorCode: string;
+  errorMessage: string;
+};
+
 export async function getBlogs(
   params: BlogsQuery = {}
 ): Promise<BlogsResponse> {
@@ -73,4 +119,42 @@ export async function getBlogById(id: number): Promise<BlogDetail | null> {
   }
 
   return res.json();
+}
+
+export async function verifyBusinessNumber(
+  businessNumber: string
+): Promise<BusinessNumberVerificationResponse> {
+  const res = await fetch(`${API_PREFIX}/auth/verify-business-number`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ businessNumber }),
+  });
+
+  if (!res.ok) {
+    const errorData: BusinessNumberVerificationError = await res.json();
+    throw new Error(errorData.errorMessage);
+  }
+
+  return res.json();
+}
+
+export async function registerUser(
+  payload: RegisterRequest
+): Promise<RegisterResponse> {
+  const res = await fetch(`${API_PREFIX}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    const errorData: RegisterError = data;
+    throw new Error(errorData.errorMessage || '회원가입 실패');
+  }
+
+  return data as RegisterResponse;
 }

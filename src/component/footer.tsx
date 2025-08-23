@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import SvgSprite from './SvgSprite';
+import SvgSprite from './svg-sprite';
 
 export default function Footer() {
   return (
