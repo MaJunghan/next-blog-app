@@ -30,7 +30,8 @@ export default function SearchInput() {
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) {
+    const nativeEvent = e.nativeEvent as unknown as { isComposing?: boolean };
+    if (e.key === 'Enter' && !nativeEvent.isComposing) {
       onSubmit();
     }
   };

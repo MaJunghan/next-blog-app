@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { getBlogsBanners } from '@/lib/api';
+import { BlogItem, getBlogsBanners } from '@/lib/api';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 
 export function useBlogsBanners() {
-  return useQuery({
+  return useQuery<BlogItem[]>({
     queryKey: ['blogs', 'banners'],
     queryFn: getBlogsBanners,
     staleTime: FIVE_MINUTES,

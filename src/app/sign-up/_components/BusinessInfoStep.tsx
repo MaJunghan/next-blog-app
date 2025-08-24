@@ -1,108 +1,69 @@
 'use client';
 
-import { useState, ChangeEvent, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   verifyBusinessNumber,
   BusinessNumberVerificationResponse,
   registerUser,
 } from '@/lib/api';
-import { Toast } from '@/component/toast';
-
-function useInput(initialValue: string, validate?: (value: string) => string) {
-  const [value, setValue] = useState(initialValue);
-  const [error, setError] = useState('');
-  const onChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setValue(val);
-    if (validate) setError(val ? validate(val) : '');
-  };
-  const onBlur = () => {
-    if (validate) setError(validate(value));
-  };
-  return { value, setValue, error, setError, onChange, onBlur };
-}
-
-// 검증 함수
-const validatePassword = (pwd: string) => {
-  if (pwd.length < 8 || pwd.length > 15)
-    return '8~15자리 영문, 숫자, 특수문자로 입력해주세요';
-  if (
-    !/[a-zA-Z]/.test(pwd) ||
-    !/\d/.test(pwd) ||
-    !/[!@#$%^&*(),.?":{}|<>]/.test(pwd)
-  )
-    return '8~15자리 영문, 숫자, 특수문자로 입력해주세요';
-  return '';
-};
-
-const validateBirthDate = (date: string) => {
-  if (date.length !== 8) return '생년월일이 올바르지 않거나 미래 날짜입니다.';
-  const year = parseInt(date.slice(0, 4));
-  const month = parseInt(date.slice(4, 6));
-  const day = parseInt(date.slice(6, 8));
-  const today = new Date();
-  if (year < 1900 || year > today.getFullYear())
-    return '생년월일이 올바르지 않거나 미래 날짜입니다.';
-  if (month < 1 || month > 12)
-    return '생년월일이 올바르지 않거나 미래 날짜입니다.';
-  if (day < 1 || day > 31) return '생년월일이 올바르지 않거나 미래 날짜입니다.';
-  if (year === today.getFullYear() && month > today.getMonth() + 1)
-    return '생년월일이 올바르지 않거나 미래 날짜입니다.';
-  return '';
-};
-
-const validatePhone = (phone: string) =>
-  /^010\d{8}$/.test(phone) ? '' : '01012345678 형식으로 입력';
-const validateEmail = (email: string) =>
-  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    ? ''
-    : '이메일 형식이 올바르지 않습니다.';
+import { validations } from '@/lib/validations';
+import { useInput } from '@/hooks/useInput';
+import { Toast } from '@/components/common/toast';
 
 export default function BusinessInfoStep() {
   const router = useRouter();
-  const businessNumber = useInput('', (val) =>
-    val.length === 10 ? '' : '사업자등록번호 10자리를 입력해주세요.'
-  );
-  const password = useInput('', validatePassword);
-  const passwordConfirm = useInput('', validatePassword);
-  const [passwordMatchError, setPasswordMatchError] = useState('');
-  const representativeName = useInput('');
-  const birthDate = useInput('', validateBirthDate);
-  const phone = useInput('', validatePhone);
-  const email = useInput('', validateEmail);
 
+  // 입력 필드들
+  const businessNumber = useInput('', validations.businessNumber);
+  const password = useInput('', validations.password);
+  const passwordConfirm = useInput('', (val) =>
+    validations.passwordConfirm(password.value, val)
+  );
+  const representativeName = useInput('');
+  const birthDate = useInput('', validations.birthDate);
+  const phone = useInput('', validations.phone);
+  const email = useInput('', validations.email);
+
+  // 상태 관리
   const [isVerified, setIsVerified] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [companyName, setCompanyName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [focusedField, setFocusedField] = useState<
+    'business' | 'button' | null
+  >(null);
+  const [showModal, setShowModal] = useState(false);
+
+  // 토스트 상태
   const [toast, setToast] = useState({
     isVisible: false,
     message: '',
     type: 'success' as 'success' | 'error',
   });
-  const [focusedField, setFocusedField] = useState<
-    'business' | 'button' | null
-  >(null);
 
-  const [showModal, setShowModal] = useState(false);
+  // 토스트 표시 함수
+  const showToast = useCallback(
+    (message: string, type: 'success' | 'error') => {
+      setToast({ isVisible: true, message, type });
+    },
+    []
+  );
 
-  const showToast = (message: string, type: 'success' | 'error') =>
-    setToast({ isVisible: true, message, type });
-
-  const handleVerify = async () => {
-    if (businessNumber.value.length !== 10) {
-      businessNumber.setError('사업자등록번호 10자리를 입력해주세요.');
+  // 사업자번호 인증
+  const handleVerify = useCallback(async () => {
+    if (!businessNumber.isValid()) {
+      businessNumber.setError('사업자등록번호를 올바르게 입력해주세요.');
       return;
     }
+
     setIsLoading(true);
     try {
       const data: BusinessNumberVerificationResponse =
         await verifyBusinessNumber(businessNumber.value);
       setIsVerified(true);
-      businessNumber.setError('');
       setCompanyName(data.company);
       representativeName.setValue(data.owner);
       showToast('사업자번호가 확인되었어요', 'success');
@@ -114,100 +75,96 @@ export default function BusinessInfoStep() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [businessNumber, representativeName, showToast]);
 
-  const formatPhoneNumber = (val: string) => {
-    if (val.length === 11)
-      return val.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3');
-    if (val.length === 10)
-      return val.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3');
-    return val;
-  };
-
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isFormValid) return;
-
-    setIsLoading(true);
-    try {
-      const verifyData = await verifyBusinessNumber(businessNumber.value);
-
-      const payload = {
-        businessNumber: businessNumber.value,
-        userName: representativeName.value,
-        password: password.value,
-        companyName: companyName,
-        phone: phone.value,
-        email: email.value,
-        partnerId: 'string',
-        birthDate: birthDate.value,
-        isMarketingConsent: true,
-        businessNumberVerifyToken: verifyData.businessNumberVerifyToken,
-      };
-
-      await registerUser(payload);
-      setShowModal(true);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : '회원가입 중 오류 발생';
-      showToast(msg, 'error');
-    } finally {
-      setIsLoading(false);
+  // 전화번호 포맷팅
+  const formatPhoneNumber = useCallback((val: string) => {
+    const clean = val.replace(/\D/g, '');
+    if (clean.length === 11) {
+      return clean.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3');
     }
-  };
+    if (clean.length === 10) {
+      return clean.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3');
+    }
+    return clean;
+  }, []);
 
-  useEffect(() => {
-    if (
-      !password.error &&
-      !passwordConfirm.error &&
-      password.value &&
-      passwordConfirm.value
-    ) {
-      setPasswordMatchError(
-        password.value !== passwordConfirm.value
-          ? '비밀번호가 일치하지 않습니다.'
-          : ''
-      );
-    } else setPasswordMatchError('');
-  }, [
-    password.value,
-    passwordConfirm.value,
-    password.error,
-    passwordConfirm.error,
-  ]);
-
+  // 진행률 계산
   useEffect(() => {
     const steps = [
       isVerified,
-      password.value && !password.error,
-      passwordConfirm.value && !passwordConfirm.error,
-      !passwordMatchError && password.value && passwordConfirm.value,
-      representativeName.value,
-      birthDate.value && !birthDate.error,
-      phone.value && !phone.error,
-      email.value && !email.error,
+      password.isValid(),
+      passwordConfirm.isValid(),
+      representativeName.isValid(),
+      birthDate.isValid(),
+      phone.isValid(),
+      email.isValid(),
     ];
+
     const completedSteps = steps.filter(Boolean).length;
     const base = 15;
     const perStep = (100 - base) / steps.length;
     setProgress(Math.round(base + completedSteps * perStep));
   }, [
     isVerified,
-    password.value,
-    password.error,
-    passwordConfirm.value,
-    passwordConfirm.error,
-    passwordMatchError,
-    representativeName.value,
-    birthDate.value,
-    birthDate.error,
-    phone.value,
-    phone.error,
-    email.value,
-    email.error,
+    password,
+    passwordConfirm,
+    representativeName,
+    birthDate,
+    phone,
+    email,
   ]);
 
+  // 폼 유효성 확인 - 여기로 이동
   const isFormValid = progress === 100;
 
+  // 회원가입 처리
+  const handleRegister = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!isFormValid) return;
+
+      setIsLoading(true);
+      try {
+        const verifyData = await verifyBusinessNumber(businessNumber.value);
+
+        const payload = {
+          businessNumber: businessNumber.value,
+          userName: representativeName.value,
+          password: password.value,
+          companyName: companyName,
+          phone: phone.value,
+          email: email.value,
+          partnerId: 'string',
+          birthDate: birthDate.value,
+          isMarketingConsent: true,
+          businessNumberVerifyToken: verifyData.businessNumberVerifyToken,
+        };
+
+        await registerUser(payload);
+        setShowModal(true);
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : '회원가입 중 오류 발생';
+        showToast(msg, 'error');
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [
+      isFormValid,
+      businessNumber.value,
+      representativeName.value,
+      password.value,
+      companyName,
+      phone.value,
+      email.value,
+      birthDate.value,
+      showToast,
+    ]
+  );
+
+  // 모달 스크롤 제어
   useEffect(() => {
     if (showModal) {
       document.body.style.overflow = 'hidden';
@@ -216,8 +173,20 @@ export default function BusinessInfoStep() {
     }
   }, [showModal]);
 
+  // 비밀번호 일치 검증 (실시간)
+  useEffect(() => {
+    if (password.value && passwordConfirm.value) {
+      const error = validations.passwordConfirm(
+        password.value,
+        passwordConfirm.value
+      );
+      passwordConfirm.setError(error);
+    }
+  }, [password.value, passwordConfirm.value, passwordConfirm.setError]);
+
   return (
     <article className='pt-[80px] max-md:container pb-10 relative mx-auto max-w-[520px] md:px-7 space-y-8'>
+      {/* 헤더 */}
       <header>
         <h1 className='text-center typography-title-2 md:typography-title-1 lg:typography-display-2'>
           지금 회원가입하면 <br />
@@ -225,7 +194,7 @@ export default function BusinessInfoStep() {
         </h1>
       </header>
 
-      {/* ProgressBar */}
+      {/* 진행률 표시 */}
       <section>
         <div className='relative space-y-0 sm:space-y-2'>
           <div className='flex items-center justify-between'>
@@ -248,11 +217,11 @@ export default function BusinessInfoStep() {
         </div>
       </section>
 
-      {/* Form */}
+      {/* 폼 */}
       <section>
-        <form className='flex flex-col gap-6 mt-8'>
+        <form className='flex flex-col gap-6 mt-8' onSubmit={handleRegister}>
           {/* 사업자등록번호 */}
-          <div className='space-y-0'>
+          <div className='space-y-3'>
             <label className='text-body-3 font-medium text-label-700'>
               사업자등록번호 (ID)
             </label>
@@ -295,9 +264,7 @@ export default function BusinessInfoStep() {
                   focusedField === 'button' ? 'border-black' : ''
                 }`}
                 onClick={handleVerify}
-                disabled={
-                  businessNumber.value.length !== 10 || isLoading || isVerified
-                }
+                disabled={!businessNumber.isValid() || isLoading || isVerified}
                 onFocus={() => setFocusedField('button')}
                 onBlur={() => setFocusedField(null)}
               >
@@ -390,13 +357,8 @@ export default function BusinessInfoStep() {
               )}
             </div>
           ))}
-          {passwordMatchError && (
-            <p className='text-caption-1 font-medium text-status-error'>
-              {passwordMatchError}
-            </p>
-          )}
 
-          {/* 인증 후 나머지 */}
+          {/* 인증 후 나머지 필드들 */}
           {isVerified && (
             <>
               <div className='space-y-3'>
@@ -409,6 +371,7 @@ export default function BusinessInfoStep() {
                   readOnly
                 />
               </div>
+
               <div className='space-y-3'>
                 <label className='text-body-3 font-medium text-label-700'>
                   생년월일
@@ -429,6 +392,7 @@ export default function BusinessInfoStep() {
                   </p>
                 )}
               </div>
+
               <div className='space-y-3'>
                 <label className='text-body-3 font-medium text-label-700'>
                   휴대폰 번호
@@ -442,7 +406,6 @@ export default function BusinessInfoStep() {
                   onChange={(e) => {
                     const onlyNumbers = e.target.value.replace(/\D/g, '');
                     phone.setValue(onlyNumbers);
-                    if (phone.error) phone.setError(validatePhone(onlyNumbers));
                   }}
                   onBlur={phone.onBlur}
                   maxLength={13}
@@ -453,6 +416,7 @@ export default function BusinessInfoStep() {
                   </p>
                 )}
               </div>
+
               <div className='space-y-3'>
                 <label className='text-body-3 font-medium text-label-700'>
                   이메일
@@ -483,14 +447,14 @@ export default function BusinessInfoStep() {
                 ? 'bg-primary-500 text-white hover:bg-primary-600 active:bg-primary-700'
                 : 'bg-status-disable text-label-100 cursor-not-allowed'
             }`}
-            disabled={!isFormValid}
-            onClick={handleRegister}
+            disabled={!isFormValid || isLoading}
           >
-            가입하기
+            {isLoading ? '가입 중...' : '가입하기'}
           </button>
         </form>
       </section>
 
+      {/* 토스트 */}
       <Toast
         message={toast.message}
         type={toast.type}
@@ -501,34 +465,21 @@ export default function BusinessInfoStep() {
       {/* 성공 모달 */}
       {showModal && (
         <>
-          {/* 배경 스크롤 막기 */}
           <div className='fixed inset-0 z-40 bg-black/50 m-0' />
-
-          {/* 모달 */}
           <div
-            role='alertdialog'
-            aria-labelledby='radix-_ra'
-            aria-describedby='radix-_rb'
             className='fixed inset-0 z-50 flex items-center justify-center'
             tabIndex={-1}
           >
-            {/* 배경 */}
             <div className='absolute inset-0 bg-black/50' />
-
-            {/* 모달 */}
             <div className='relative z-10 w-full max-w-[400px] bg-white rounded-2xl p-5 overflow-y-auto max-h-[90vh]'>
-              <h2 id='radix-_ra' className='text-title-3 font-bold text-center'>
-                올라 가입을 환영합니다 🎉
+              <h2 className='text-title-3 font-bold text-center'>
+                올라 가입을 환영합니다
               </h2>
-              <p
-                id='radix-_rb'
-                className='text-body-2 text-label-700 text-center mt-2'
-              >
+              <p className='text-body-2 text-label-700 text-center mt-2'>
                 이제 첫 정산을 신청해보세요! 정산금을
                 <span className='text-primary'>30초만에 조회</span>하고,
                 <span className='text-primary'>바로 신청</span>할 수 있어요.
               </p>
-
               <button
                 className='mt-5 w-full h-[48px] bg-primary-500 text-white rounded-lg font-semibold hover:bg-primary-600 active:bg-primary-700 cursor-pointer'
                 onClick={() => {
