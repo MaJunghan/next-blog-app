@@ -18,17 +18,17 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  async rewrites() {
-    const target =
-      process.env.API_PROXY_TARGET ??
-      'https://allra-front-assignment.vercel.app';
-    return [
-      {
-        source: '/api/:path*',
-        destination: `${target}/api/:path*`,
-      },
-    ];
-  },
+  // async rewrites() {
+  //   const target =
+  //     process.env.API_PROXY_TARGET ??
+  //     'https://allra-front-assignment.vercel.app';
+  //   return [
+  //     {
+  //       source: '/api/:path*',
+  //       destination: `${target}/api/:path*`,
+  //     },
+  //   ];
+  // },
 };
 
 export default nextConfig;

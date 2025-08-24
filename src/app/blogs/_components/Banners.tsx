@@ -1,6 +1,8 @@
 'use client';
+
 import { useBlogsBanners } from '@/hooks/useBlogsBanners';
 import { useRef, useState } from 'react';
+import Image from 'next/image';
 
 export default function Banners() {
   const { data, isLoading, error } = useBlogsBanners();
@@ -19,11 +21,10 @@ export default function Banners() {
   const prev = () => setCurrent((p) => (p === 0 ? data.length - 1 : p - 1));
   const next = () => setCurrent((p) => (p === data.length - 1 ? 0 : p + 1));
 
-  // Pointer 이벤트(마우스/터치 공통)
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     setIsDragging(true);
     startXRef.current = e.clientX;
-    (e.currentTarget as HTMLDivElement).setPointerCapture?.(e.pointerId);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -34,24 +35,20 @@ export default function Banners() {
   const endDrag = () => {
     if (!isDragging) return;
     const width = containerRef.current?.offsetWidth || 1;
-    const threshold = Math.min(80, width * 0.2); // 20% or 80px
-    if (dragDelta > threshold) {
-      prev();
-    } else if (dragDelta < -threshold) {
-      next();
-    }
+    const threshold = Math.min(80, width * 0.2);
+    if (dragDelta > threshold) prev();
+    else if (dragDelta < -threshold) next();
     setIsDragging(false);
     setDragDelta(0);
   };
 
-  // 현재 인덱스 + 드래그 오프셋을 퍼센트로 변환
   const width = containerRef.current?.offsetWidth || 1;
   const offsetPercent = (dragDelta / width) * 100;
   const transform = `translateX(calc(-${current * 100}% + ${offsetPercent}%))`;
 
   return (
     <section className='mt-8 md:mt-10'>
-      {/* 모바일: 캐러셀 (드래그/스와이프) */}
+      {/* 모바일 캐러셀 */}
       <div
         className='relative md:hidden'
         role='region'
@@ -75,7 +72,7 @@ export default function Banners() {
             }`}
             style={{ transform }}
           >
-            {data.map((banner: any, idx: number) => (
+            {data.map((banner, idx: number) => (
               <div
                 key={banner.id ?? idx}
                 role='group'
@@ -84,17 +81,12 @@ export default function Banners() {
               >
                 <a href={`/blogs/${banner.id}`}>
                   <figure className='relative aspect-[2/1] w-full overflow-hidden rounded-2xl border border-line-200'>
-                    <img
+                    <Image
                       alt={banner.title}
                       src={banner.thumbnail}
-                      className='object-cover transition-transform duration-700 ease-in-out hover:scale-105'
-                      style={{
-                        position: 'absolute',
-                        height: '100%',
-                        width: '100%',
-                        inset: 0,
-                        color: 'transparent',
-                      }}
+                      fill
+                      style={{ objectFit: 'cover' }}
+                      className='transition-transform duration-700 ease-in-out hover:scale-105'
                     />
                   </figure>
                 </a>
@@ -106,24 +98,19 @@ export default function Banners() {
 
       {/* 데스크탑: 가로 나열 */}
       <div className='hidden gap-6 md:flex'>
-        {data.map((banner: any, idx: number) => (
+        {data.map((banner, idx: number) => (
           <a
             className='grow'
             href={`/blogs/${banner.id}`}
             key={banner.id ?? idx}
           >
             <figure className='relative aspect-[2/1] w-full overflow-hidden rounded-2xl border border-line-200'>
-              <img
+              <Image
                 alt={banner.title}
                 src={banner.thumbnail}
-                className='object-cover transition-transform duration-300 ease-in-out hover:scale-105'
-                style={{
-                  position: 'absolute',
-                  height: '100%',
-                  width: '100%',
-                  inset: 0,
-                  color: 'transparent',
-                }}
+                fill
+                style={{ objectFit: 'cover' }}
+                className='transition-transform duration-300 ease-in-out hover:scale-105'
               />
             </figure>
           </a>

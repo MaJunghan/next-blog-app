@@ -1,81 +1,16 @@
-export const API_PREFIX = process.env.NEXT_PUBLIC_API_PREFIX ?? '/api';
-
-export type BlogsQuery = {
-  page?: number;
-  pageSize?: number;
-  category?: string;
-  term?: string;
-};
-
-export type BlogItem = {
-  id: number;
-  title: string;
-  category: string;
-  thumbnail: string;
-  showCount: number;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type BlogsResponse = {
-  list: BlogItem[];
-  totalCount: number;
-  totalPages: number;
-  page: number;
-  pageSize: number;
-};
-
-export type BlogDetail = BlogItem & {
-  content?: string;
-  author?: string;
-  tags?: string[];
-};
-
-export type BusinessNumberVerificationRequest = {
-  businessNumber: string;
-};
-
-export type BusinessNumberVerificationResponse = {
-  company: string;
-  owner: string;
-  businessNumberVerifyToken: string;
-};
-
-export type BusinessInfoFormData = {
-  companyName: string;
-  representativeName: string;
-  birthDate: string;
-  phone: string;
-  email: string;
-};
-
-export type BusinessNumberVerificationError = {
-  errorCode: string;
-  errorMessage: string;
-};
-
-export type RegisterRequest = {
-  businessNumber: string;
-  userName: string;
-  password: string;
-  companyName: string;
-  phone: string;
-  email: string;
-  partnerId: string;
-  birthDate: string;
-  isMarketingConsent: boolean;
-  businessNumberVerifyToken: string;
-};
-
-export type RegisterResponse = {
-  success: boolean;
-  message: string;
-};
-
-export type RegisterError = {
-  errorCode: string;
-  errorMessage: string;
-};
+import type {
+  BlogsQuery,
+  BlogsResponse,
+  BlogDetail,
+  BusinessNumberVerificationRequest,
+  BusinessNumberVerificationResponse,
+  BusinessNumberVerificationError,
+  RegisterRequest,
+  RegisterResponse,
+  RegisterError,
+  LoginResponse,
+  UserInfo,
+} from '@/types';
 
 export async function getBlogs(
   params: BlogsQuery = {}
@@ -87,7 +22,9 @@ export async function getBlogs(
   if (params.term) sp.set('term', params.term);
 
   const qs = sp.toString();
-  const url = `${API_PREFIX}/blogs${qs ? `?${qs}` : ''}`;
+  const url = `${process.env.NEXT_PUBLIC_API_PREFIX}/blogs${
+    qs ? `?${qs}` : ''
+  }`;
 
   const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) {
@@ -97,9 +34,12 @@ export async function getBlogs(
 }
 
 export async function getBlogsBanners() {
-  const res = await fetch(`${API_PREFIX}/blogs/banners`, {
-    cache: 'no-store',
-  });
+  const res = await fetch(
+    `${process.env.NEXT_PUBLIC_API_PREFIX}/blogs/banners`,
+    {
+      cache: 'no-store',
+    }
+  );
   if (!res.ok) {
     throw new Error(`Failed to fetch banners: ${res.status}`);
   }
@@ -107,7 +47,7 @@ export async function getBlogsBanners() {
 }
 
 export async function getBlogById(id: number): Promise<BlogDetail | null> {
-  const res = await fetch(`${API_PREFIX}/blogs/${id}`, {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_PREFIX}/blogs/${id}`, {
     cache: 'no-store',
   });
 
@@ -124,13 +64,16 @@ export async function getBlogById(id: number): Promise<BlogDetail | null> {
 export async function verifyBusinessNumber(
   businessNumber: string
 ): Promise<BusinessNumberVerificationResponse> {
-  const res = await fetch(`${API_PREFIX}/auth/verify-business-number`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ businessNumber }),
-  });
+  const res = await fetch(
+    `${process.env.NEXT_PUBLIC_API_PREFIX}/auth/verify-business-number`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ businessNumber }),
+    }
+  );
 
   if (!res.ok) {
     const errorData: BusinessNumberVerificationError = await res.json();
@@ -143,11 +86,14 @@ export async function verifyBusinessNumber(
 export async function registerUser(
   payload: RegisterRequest
 ): Promise<RegisterResponse> {
-  const res = await fetch(`${API_PREFIX}/auth/register`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  const res = await fetch(
+    `${process.env.NEXT_PUBLIC_API_PREFIX}/auth/register`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }
+  );
 
   const data = await res.json();
 
@@ -157,4 +103,54 @@ export async function registerUser(
   }
 
   return data as RegisterResponse;
+}
+
+export async function loginUser(businessNumber: string, password: string) {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_PREFIX}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ businessNumber, password }),
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw new Error(data.errorMessage || '로그인 실패');
+  }
+
+  return data;
+}
+
+export async function refreshAccessToken(refreshToken: string) {
+  const res = await fetch(
+    `${process.env.NEXT_PUBLIC_API_PREFIX}/auth/refresh-token`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    }
+  );
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw new Error(data.errorMessage || '리프레시 토큰 갱신 실패');
+  }
+
+  return data as LoginResponse;
+}
+
+export async function getMe(accessToken: string): Promise<UserInfo> {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_PREFIX}/auth/me`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: 'application/json',
+    },
+  });
+
+  if (!res.ok) {
+    throw new Error('Failed to fetch user info');
+  }
+
+  return res.json();
 }
