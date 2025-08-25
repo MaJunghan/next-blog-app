@@ -2,14 +2,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  verifyBusinessNumber,
-  BusinessNumberVerificationResponse,
-  registerUser,
-} from '@/lib/api';
+import { verifyBusinessNumber, registerUser } from '@/lib/api';
 import { validations } from '@/lib/validations';
 import { useInput } from '@/hooks/useInput';
 import { Toast } from '@/components/common/toast';
+import { BusinessNumberVerificationResponse } from '@/types';
 
 export default function BusinessInfoStep() {
   const router = useRouter();

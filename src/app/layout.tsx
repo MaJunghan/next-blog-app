@@ -1,10 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Footer from '@/components/common/footer';
-import Header from '@/components/common/header';
 import Providers from './providers';
-import { usePathname } from 'next/navigation';
-import LogoHeader from '@/components/common/logo-header';
 import HeaderWrapper from '@/components/common/header-wrapper';
 
 export const metadata: Metadata = {
