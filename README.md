@@ -1,145 +1,42 @@
-# 🚀 올라 핀테크 프론트엔드 과제
+# Frontend Assignment Example
 
-## 📌 프로젝트 개요
+이 프로젝트는 프론트엔드 과제 테스트 과정에서 작성한 코드입니다.  
+기업 과제 문제 원문 및 자료는 포함하지 않았으며, 제 코드 스타일과 설계 방식을 보여주기 위해 일부 기능만 정리하여 공개합니다.
 
-올라 핀테크 프론트엔드 채용 과제로, **JWT 기반 인증 시스템**과 **단계별 회원가입 폼**을 포함한 블로그 플랫폼을 구현했습니다.
+## 🔧 Tech Stack
 
-## ✨ 주요 기능
+- Next.js (App Router)
+- TanStack Query (데이터 페칭 & 캐싱)
+- Tailwind CSS (스타일링)
+- Framer Motion (애니메이션)
+- JWT Authentication (회원 인증)
 
-### 🔑 **인증 시스템**
+## 📝 주요 구현 사항
 
-- JWT 기반 로그인/로그아웃
-- Access Token (30초) + Refresh Token 자동 갱신
-- 사업자등록번호 기반 사용자 인증
-- 안전한 토큰 관리
+### 블로그 시스템
 
-### 📝 **회원가입 시스템**
+- 블로그 목록 페이지: 페이지네이션, 검색, 카테고리 필터링 구현
+- 블로그 상세 페이지: 개별 포스트 렌더링 및 관련 포스트 추천
+- 빈 상태(검색 결과 없음) 처리 및 사용자 친화적 UI 제공
 
-- 단계별 회원가입 폼 (약관 동의 → 사업자 정보)
-- 사업자등록번호 실시간 API 인증
-- 회사명/대표자명 자동 입력
-- 실시간 유효성 검사 + 진행률 표시
+### 회원 시스템
 
-### 📚 **블로그 플랫폼**
+- 회원가입 / 로그인 / 로그아웃 플로우 구현
+- JWT 기반 토큰 발급 및 세션 관리
+- 인증 사용자만 접근 가능한 보호 라우트 처리
+- 에러 상태(토큰 만료, 잘못된 입력 등) UX 개선
 
-- 블로그 목록 조회 및 검색
-- 카테고리별 필터링
-- 페이지네이션
-- 반응형 UI
+### 공통 최적화 및 개선 사항
 
-## 🏗 **기술 스택**
+- **SVG 최적화**: 불필요한 속성 제거 및 inline SVG 활용
+- **SEO 최적화**: `next/head` 기반 meta/OG 태그 설정
+- **접근성 고려**: 시맨틱 마크업, ARIA 속성 적용
+- **코드 스플리팅**: Next.js Dynamic Import로 초기 로드 최적화
+- **이미지 최적화**: Next.js Image 컴포넌트 적용
+- **상태 관리 패턴 정립**: React Query + Context API 조합으로 전역 상태 및 인증 관리
+- **애니메이션 효과**: Framer Motion을 활용한 페이지 전환 및 인터랙션 추가
 
-- **Framework**: Next.js 14 (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS
-- **State Management**: React Query (TanStack Query)
-- **Authentication**: JWT + Custom Hooks
-- **UI Components**: Custom Component System
-- **Form Validation**: Custom Validation System
-- **Performance**: SVG 스프라이트, 이미지 최적화
+## 🚀 목적
 
-## 🚀 **시작하기**
-
-### 환경 설정
-
-```bash
-npm install          # 의존성 설치
-npm run dev         # 개발 서버 실행
-npm run build       # 빌드
-npm start           # 프로덕션 실행
-```
-
-### 환경 변수
-
-```env
-NEXT_PUBLIC_API_PREFIX=http://localhost:3001/api
-```
-
-## 📂 **프로젝트 구조**
-
-```
-src/
-├── app/            # Next.js App Router
-├── components/     # 재사용 가능한 컴포넌트
-├── hooks/          # 커스텀 훅
-├── types/          # TypeScript 타입 정의
-├── utils/          # 유틸리티 함수
-└── lib/            # API 및 검증 로직
-```
-
-## 🔧 **핵심 구현 사항**
-
-### JWT 인증 시스템
-
-```typescript
-// 자동 토큰 갱신 (만료 10초 전)
-useEffect(() => {
-  const interval = setInterval(async () => {
-    const tokens = loadTokens();
-    if (tokens && isTokenExpired(tokens.accessTokenExpiresIn)) {
-      await refreshTokens();
-    }
-  }, 20000); // 20초마다 체크
-}, []);
-```
-
-### 단계별 회원가입
-
-```typescript
-// 진행률 계산 (15% ~ 100%)
-const progress = Math.round(base + completedSteps * perStep);
-```
-
-### 실시간 입력 검증
-
-```typescript
-// 입력과 동시에 유효성 검사
-const onChange = (e: ChangeEvent<HTMLInputElement>) => {
-  const val = e.target.value;
-  setValue(val);
-  if (validate) setError(val ? validate(val) : '');
-};
-```
-
-### SVG 스프라이트 최적화
-
-```typescript
-// 여러 SVG 아이콘을 하나의 파일로 묶어 HTTP 요청 최소화
-// public/sprites.svg 파일에 모든 아이콘 통합
-<svg-sprite id='icon-name' />
-```
-
-## 🏗 **설계 관점 & 기술적 결정사항**
-
-| 구분              | 주요 내용                                                            |
-| ----------------- | -------------------------------------------------------------------- |
-| **아키텍처 설계** | 단일 책임 원칙, 관심사 분리, 재사용성 강화                           |
-| **상태 관리**     | React Query + Custom Hooks, Context 최소화                           |
-| **성능 최적화**   | Suspense, 메모이제이션, 코드 스플리팅, 이미지 최적화, SVG 스프라이트 |
-| **보안**          | Access Token 30초 만료, Refresh Token 갱신, 입력 검증                |
-| **UX & 접근성**   | ARIA 속성, 키보드 네비게이션, 반응형 UI                              |
-| **SEO**           | 시맨틱 태그, Metadata API, 구조화된 데이터                           |
-
-## 🤖 **AI 활용 내역**
-
-- **Cursor AI**를 활용한 코드 분석/리팩토링
-- 타입 분리 (`types/blog.ts`, `types/auth.ts`)
-- 커스텀 훅 설계 (`usePagination`, `useSearch`)
-- 구조적 개선 방향 가이드 제공
-
-## 📊 **개발 과정 고민 & 해결**
-
-- **JWT 토큰 갱신 문제** → 자동 리프레시 시스템으로 UX 개선
-- **CORS 문제** → 클라이언트 프록시 활용, 백엔드 크리덴셜 옵션 제한으로 HTTP-Only 쿠키 사용 불가 → JWT 직접 관리
-- **복잡한 폼 상태** → 커스텀 훅 분리로 단순화
-- **컴포넌트 책임 과부하** → SRP 원칙에 따라 모듈 분리
-- **데이터 페칭 최적화** → 서버 컴포넌트 vs React Query 전략 분리
-
-## 🔮 **향후 개선 방향**
-
-- **테스트 코드 강화**: Jest, RTL, Cypress/Playwright
-- **성능 최적화**: Lazy loading, WebP/AVIF, Lighthouse CI
-- **SVG 최적화**: 스프라이트 시스템 고도화, 아이콘 라이브러리 구축
-- **접근성 강화**: WCAG 2.1 AA, 스크린리더 최적화
-
----
+이 코드는 실제 서비스와 무관하며,  
+제 **코드 구조, 스타일, 실무 수준 기능 구현 및 최적화 접근 방식**을 확인하실 수 있도록 공개한 레포지토리입니다.
