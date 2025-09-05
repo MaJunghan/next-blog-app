@@ -21,8 +21,7 @@ export function useInput(
 
   const setErrorManually = (errorMsg: string) => setError(errorMsg);
 
-  // 값이 유효한지 확인하는 함수 추가
-  const isValid = () => !error && value;
+  const isValid = (): boolean => error === '' && value !== '';
 
   return {
     value,

@@ -5,6 +5,10 @@ import { useRouter } from 'next/navigation';
 import { verifyBusinessNumber, registerUser } from '@/lib/api';
 import { validations } from '@/lib/validations';
 import { useInput } from '@/hooks/useInput';
+import { useSignUpProgress } from '@/hooks/useSignUpProgress';
+import { useToast } from '@/hooks/useToast';
+import ProgressBar from '@/components/sign-up/ProgressBar';
+import { formatPhoneNumber } from '@/utils/phone';
 import { Toast } from '@/components/common/toast';
 import { BusinessNumberVerificationResponse } from '@/types';
 
@@ -22,32 +26,65 @@ export default function BusinessInfoStep() {
   const phone = useInput('', validations.phone);
   const email = useInput('', validations.email);
 
-  // 상태 관리
+  // 상태
   const [isVerified, setIsVerified] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [companyName, setCompanyName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [focusedField, setFocusedField] = useState<
     'business' | 'button' | null
   >(null);
   const [showModal, setShowModal] = useState(false);
 
-  // 토스트 상태
-  const [toast, setToast] = useState({
-    isVisible: false,
-    message: '',
-    type: 'success' as 'success' | 'error',
-  });
+  // 토스트
+  const { toast, showToast, hideToast } = useToast();
 
-  // 토스트 표시 함수
-  const showToast = useCallback(
-    (message: string, type: 'success' | 'error') => {
-      setToast({ isVisible: true, message, type });
-    },
-    []
-  );
+  // 진행률/완료여부
+  const { progress, isFormValid } = useSignUpProgress([
+    isVerified,
+    password.isValid(),
+    passwordConfirm.isValid(),
+    representativeName.isValid(),
+    birthDate.isValid(),
+    phone.isValid(),
+    email.isValid(),
+  ]);
+
+  // 모달 스크롤 제어
+  useEffect(() => {
+    document.body.style.overflow = showModal ? 'hidden' : 'auto';
+  }, [showModal]);
+
+  // 비밀번호 일치 검증 (실시간)
+  useEffect(() => {
+    const pwd = password.value;
+    const conf = passwordConfirm.value;
+
+    // 둘 다 비어있으면 에러 표시 안 함
+    if (!pwd && !conf) {
+      passwordConfirm.setError('');
+      return;
+    }
+
+    // 각 필드 규칙 에러 계산
+    const pwdErr = validations.password(pwd);
+    const confErr = validations.password(conf);
+
+    // 규칙 미통과가 있으면 확인 필드의 규칙 에러를 우선 표시
+    if (pwdErr || confErr) {
+      passwordConfirm.setError(conf ? confErr : '');
+      return;
+    }
+
+    // 두 필드 모두 규칙 통과 → 불일치만 검사
+    if (pwd !== conf) {
+      passwordConfirm.setError('비밀번호가 일치하지 않습니다.');
+      return;
+    }
+
+    passwordConfirm.setError('');
+  }, [password.value, passwordConfirm.value, passwordConfirm.setError]);
 
   // 사업자번호 인증
   const handleVerify = useCallback(async () => {
@@ -73,47 +110,6 @@ export default function BusinessInfoStep() {
       setIsLoading(false);
     }
   }, [businessNumber, representativeName, showToast]);
-
-  // 전화번호 포맷팅
-  const formatPhoneNumber = useCallback((val: string) => {
-    const clean = val.replace(/\D/g, '');
-    if (clean.length === 11) {
-      return clean.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3');
-    }
-    if (clean.length === 10) {
-      return clean.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3');
-    }
-    return clean;
-  }, []);
-
-  // 진행률 계산
-  useEffect(() => {
-    const steps = [
-      isVerified,
-      password.isValid(),
-      passwordConfirm.isValid(),
-      representativeName.isValid(),
-      birthDate.isValid(),
-      phone.isValid(),
-      email.isValid(),
-    ];
-
-    const completedSteps = steps.filter(Boolean).length;
-    const base = 15;
-    const perStep = (100 - base) / steps.length;
-    setProgress(Math.round(base + completedSteps * perStep));
-  }, [
-    isVerified,
-    password,
-    passwordConfirm,
-    representativeName,
-    birthDate,
-    phone,
-    email,
-  ]);
-
-  // 폼 유효성 확인 - 여기로 이동
-  const isFormValid = progress === 100;
 
   // 회원가입 처리
   const handleRegister = useCallback(
@@ -161,29 +157,8 @@ export default function BusinessInfoStep() {
     ]
   );
 
-  // 모달 스크롤 제어
-  useEffect(() => {
-    if (showModal) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'auto';
-    }
-  }, [showModal]);
-
-  // 비밀번호 일치 검증 (실시간)
-  useEffect(() => {
-    if (password.value && passwordConfirm.value) {
-      const error = validations.passwordConfirm(
-        password.value,
-        passwordConfirm.value
-      );
-      passwordConfirm.setError(error);
-    }
-  }, [password.value, passwordConfirm.value, passwordConfirm.setError]);
-
   return (
     <article className='pt-[80px] max-md:container pb-10 relative mx-auto max-w-[520px] md:px-7 space-y-8'>
-      {/* 헤더 */}
       <header>
         <h1 className='text-center typography-title-2 md:typography-title-1 lg:typography-display-2'>
           지금 회원가입하면 <br />
@@ -191,30 +166,8 @@ export default function BusinessInfoStep() {
         </h1>
       </header>
 
-      {/* 진행률 표시 */}
-      <section>
-        <div className='relative space-y-0 sm:space-y-2'>
-          <div className='flex items-center justify-between'>
-            <span className='text-[var(--color-primary-500)] relative z-10 typography-body-3 font-normal md:typography-body-2'>
-              최대 1,250만원까지 무료 선정산이 가능해요.
-            </span>
-            <span className='text-[var(--color-primary-500)] typography-body-3 font-medium md:typography-body-2 md:font-semibold'>
-              {progress}%
-            </span>
-          </div>
-          <div className='h-5 w-full overflow-hidden rounded-2xl bg-[var(--color-background-alternative)]'>
-            <div
-              className='h-full rounded-2xl bg-[var(--color-primary-500)] transition-all duration-1000 ease-out'
-              style={{
-                transform: `translateX(-${100 - progress}%)`,
-                width: '100%',
-              }}
-            />
-          </div>
-        </div>
-      </section>
+      <ProgressBar progress={progress} />
 
-      {/* 폼 */}
       <section>
         <form className='flex flex-col gap-6 mt-8' onSubmit={handleRegister}>
           {/* 사업자등록번호 */}
@@ -225,7 +178,7 @@ export default function BusinessInfoStep() {
             <div className='flex items-stretch gap-4'>
               {!isVerified ? (
                 <input
-                  className={`flex w-full rounded-md border px-6 py-[12.5px] text-body-3 placeholder:text-gray-400 focus:ring-1 h-[48px] ${
+                  className={`flex-1 rounded-md border px-6 py-[12.5px] text-body-3 placeholder:text-gray-400 focus:ring-1 h-[48px] ${
                     focusedField === 'business'
                       ? 'border-black'
                       : businessNumber.error
@@ -234,12 +187,17 @@ export default function BusinessInfoStep() {
                   }`}
                   placeholder='-제외 10자리 입력'
                   value={businessNumber.value}
-                  onChange={businessNumber.onChange}
+                  onChange={(e) => {
+                    const onlyNumbers = e.target.value.replace(/\D/g, '');
+                    businessNumber.setValue(onlyNumbers);
+                  }}
                   onBlur={() => {
                     businessNumber.onBlur();
                     setFocusedField(null);
                   }}
                   onFocus={() => setFocusedField('business')}
+                  inputMode='numeric'
+                  pattern='[0-9]*'
                   maxLength={10}
                 />
               ) : (
@@ -307,6 +265,7 @@ export default function BusinessInfoStep() {
                   value={item.input.value}
                   onChange={item.input.onChange}
                   onBlur={item.input.onBlur}
+                  maxLength={15}
                   className={`w-full rounded-md border px-6 py-[12.5px] h-[48px] placeholder:text-gray-400 ${
                     item.input.error
                       ? 'border-status-error text-black'
@@ -436,7 +395,6 @@ export default function BusinessInfoStep() {
             </>
           )}
 
-          {/* 가입하기 버튼 */}
           <button
             type='submit'
             className={`inline-flex items-center justify-center whitespace-nowrap cursor-pointer h-[48px] md:h-[56px] gap-4 rounded-lg md:rounded-xl px-6 text-title-4 font-semibold transition-colors ${
@@ -451,15 +409,13 @@ export default function BusinessInfoStep() {
         </form>
       </section>
 
-      {/* 토스트 */}
       <Toast
         message={toast.message}
         type={toast.type}
         isVisible={toast.isVisible}
-        onClose={() => setToast((prev) => ({ ...prev, isVisible: false }))}
+        onClose={hideToast}
       />
 
-      {/* 성공 모달 */}
       {showModal && (
         <>
           <div className='fixed inset-0 z-40 bg-black/50 m-0' />

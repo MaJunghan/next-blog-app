@@ -90,6 +90,7 @@ export default function SignInPage() {
               showPasswordToggle={true}
               showPassword={showPassword}
               onPasswordToggle={() => setShowPassword(!showPassword)}
+              maxLength={15}
             />
 
             {errorMessage && (

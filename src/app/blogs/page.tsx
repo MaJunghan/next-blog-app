@@ -1,8 +1,7 @@
-import Banners from './_components/Banners';
-import Tabs from './_components/Tabs';
-import SearchInput from './_components/SearchInput';
-import Blogs from './_components/Blogs';
-import { Suspense } from 'react';
+import Banners from '@/components/blogs/Banners';
+import Tabs from '@/components/blogs/Tabs';
+import SearchInput from '@/components/blogs/SearchInput';
+import Blogs from '@/components/blogs/Blogs';
 
 export default function Home() {
   return (
@@ -12,21 +11,13 @@ export default function Home() {
           <h2 className='text-label-800 typography-title-3 md:typography-title-2 lg:typography-title-1'>
             블로그
           </h2>
-          <Suspense>
-            <div className='relative'>
-              <SearchInput />
-            </div>
-          </Suspense>
+          <div className='relative'>
+            <SearchInput />
+          </div>
         </section>
-        <Suspense>
-          <Banners />
-        </Suspense>
-        <Suspense>
-          <Tabs />
-        </Suspense>
-        <Suspense>
-          <Blogs />
-        </Suspense>
+        <Banners />
+        <Tabs />
+        <Blogs />
       </article>
     </main>
   );
