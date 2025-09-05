@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import AgreementStep from './_components/AgreementStep';
-import BusinessInfoStep from './_components/BusinessInfoStep';
+import AgreementStep from '@/components/sign-up/AgreementStep';
+import BusinessInfoStep from '@/components/sign-up/BusinessInfoStep';
 
 export default function SignUpForm() {
   const [currentStep, setCurrentStep] = useState(1);
